@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recruitment Practice Exam</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;background:#f3f5f9;color:#202633}
+header{background:#173b68;color:white;padding:18px 5%;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+main{max-width:900px;margin:24px auto;padding:0 16px}.panel{background:white;border-radius:12px;padding:22px;margin-bottom:16px;box-shadow:0 2px 12px #15233a12}
+h1{font-size:22px;margin:0}h2{font-size:19px;margin-top:0}.muted{color:#667085}.timer{font-weight:bold;font-size:20px}
+#progress{height:8px;background:#e7ebf1;border-radius:8px;overflow:hidden;margin:12px 0}#bar{height:100%;width:0;background:#2874c7}
+.option{display:block;padding:12px;border:1px solid #d8dee8;border-radius:8px;margin:10px 0;cursor:pointer}
+.option:hover{background:#f5f9ff}.option input{margin-right:10px}
+.controls{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:20px}
+button{border:0;border-radius:8px;padding:11px 18px;font-weight:bold;cursor:pointer;background:#1e63a6;color:white}
+button.secondary{background:#e8edf4;color:#24364b}button:disabled{opacity:.45;cursor:not-allowed}
+#result{display:none}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.qjump{background:#e8edf4;color:#24364b;padding:9px;border-radius:6px;text-align:center}.qjump.done{background:#d9ecff}
+@media(max-width:600px){.grid{grid-template-columns:repeat(4,1fr)}main{margin:14px auto}.panel{padding:17px}}
+</style>
+</head>
+<body>
+<header><h1>Recruitment Practice Examination</h1><div class="timer" id="timer">30:00</div></header>
+<main>
+<section class="panel" id="intro">
+<h2>Instructions</h2>
+<ul><li>Total questions: 20</li><li>Time allowed: 30 minutes</li><li>Each question carries 1 mark. No negative marking.</li><li>Select one answer for each question. You can move between questions.</li><li>Your score is shown after you submit the exam.</li></ul>
+<p class="muted">This is a practice demo. Answers are evaluated in this browser; it is not a secure proctored assessment.</p>
+<button id="start">Start examination</button>
+</section>
+<section class="panel" id="exam" style="display:none">
+<div class="muted" id="count"></div><div id="progress"><div id="bar"></div></div>
+<h2 id="question"></h2><div id="options"></div>
+<div class="controls"><button class="secondary" id="prev">Previous</button><button id="next">Next</button><button id="submit" style="display:none;background:#16804a">Submit exam</button></div>
+</section>
+<section class="panel" id="result"><h2>Exam result</h2><p id="score"></p><p id="details"></p><button onclick="location.reload()">Retake exam</button></section>
+<section class="panel" id="navigator" style="display:none"><strong>Question navigator</strong><div class="grid" id="jumps"></div></section>
+</main>
+<script>
+const questions=[
+{q:"What is 25% of 240?",o:["40","50","60","80"],a:2},
+{q:"Find the next number: 3, 6, 12, 24, __.",o:["36","42","48","54"],a:2},
+{q:"A train travels 120 km in 2 hours. What is its average speed?",o:["40 km/h","50 km/h","60 km/h","80 km/h"],a:2},
+{q:"If 5 workers finish a task in 12 days, how many days would 10 workers take at the same rate?",o:["3","6","10","24"],a:1},
+{q:"Choose the synonym of 'brief'.",o:["Lengthy","Concise","Unclear","Difficult"],a:1},
+{q:"Choose the grammatically correct sentence.",o:["She go to college daily.","She going to college daily.","She goes to college daily.","She gone to college daily."],a:2},
+{q:"Choose the antonym of 'expand'.",o:["Extend","Increase","Contract","Enlarge"],a:2},
+{q:"Complete the sentence: They have been waiting ___ two hours.",o:["since","for","from","by"],a:1},
+{q:"Which data structure follows FIFO?",o:["Stack","Queue","Tree","Graph"],a:1},
+{q:"Which SQL command is used to retrieve data?",o:["UPDATE","DELETE","SELECT","INSERT"],a:2},
+{q:"Which OOP concept allows one interface to have multiple implementations?",o:["Encapsulation","Polymorphism","Abstraction only","Compilation"],a:1},
+{q:"Which of these is an operating system?",o:["MySQL","Linux","HTML","Python"],a:1},
+{q:"What is the unit of frequency?",o:["Volt","Ohm","Hertz","Watt"],a:2},
+{q:"A diode ideally conducts when it is:",o:["Reverse biased","Forward biased","Unbiased only","Disconnected"],a:1},
+{q:"Which device converts an analog signal into digital data?",o:["DAC","ADC","Oscillator","Amplifier"],a:1},
+{q:"Which protocol is commonly used for serial communication with clock and data lines?",o:["SPI","HTTP","FTP","SMTP"],a:0},
+{q:"What is the binary equivalent of decimal 10?",o:["1010","1001","1100","1110"],a:0},
+{q:"In Java, which keyword is used to inherit a class?",o:["implements","extends","inherits","super"],a:1},
+{q:"What does RAM stand for?",o:["Read Access Memory","Random Access Memory","Run Active Memory","Rapid Allocation Module"],a:1},
+{q:"Which logic gate produces 1 only when all its inputs are 1?",o:["OR","XOR","AND","NOR"],a:2}
+];
+let current=0,answers=Array(questions.length).fill(null),remaining=30*60,interval=null,finished=false;
+const $=id=>document.getElementById(id);
+function render(){
+const q=questions[current];$("count").textContent=`Question ${current+1} of ${questions.length}`;
+$("bar").style.width=((current+1)/questions.length*100)+"%";$("question").textContent=q.q;$("options").innerHTML="";
+q.o.forEach((v,i)=>{const label=document.createElement("label");label.className="option";const input=document.createElement("input");input.type="radio";input.name="answer";input.checked=answers[current]===i;input.addEventListener("change",()=>{answers[current]=i;drawJumps()});label.append(input,document.createTextNode(v));$("options").append(label)});
+$("prev").disabled=current===0;$("next").style.display=current===questions.length-1?"none":"inline-block";$("submit").style.display=current===questions.length-1?"inline-block":"none";drawJumps();
+}
+function drawJumps(){$("jumps").innerHTML="";answers.forEach((a,i)=>{const b=document.createElement("button");b.className="qjump"+(a!==null?" done":"");b.textContent=i+1;b.onclick=()=>{current=i;render()};$("jumps").append(b)})}
+function tick(){remaining--;const m=String(Math.floor(remaining/60)).padStart(2,"0"),s=String(remaining%60).padStart(2,"0");$("timer").textContent=`${m}:${s}`;if(remaining<=0)submitExam()}
+function submitExam(){if(finished)return;finished=true;clearInterval(interval);const correct=answers.reduce((n,a,i)=>n+(a===questions[i].a?1:0),0);$("exam").style.display="none";$("navigator").style.display="none";$("result").style.display="block";$("score").textContent=`Your score: ${correct} / ${questions.length}`;$("details").textContent=`Attempted: ${answers.filter(a=>a!==null).length} | Unanswered: ${answers.filter(a=>a===null).length} | Incorrect: ${answers.filter((a,i)=>a!==null&&a!==questions[i].a).length}`;$("timer").textContent="Submitted"}
+$("start").onclick=()=>{$("intro").style.display="none";$("exam").style.display="block";$("navigator").style.display="block";render();interval=setInterval(tick,1000)};
+$("prev").onclick=()=>{if(current>0){current--;render()}};$("next").onclick=()=>{if(current<questions.length-1){current++;render()}};$("submit").onclick=()=>{if(confirm("Are you sure you want to submit the examination?"))submitExam()};
+</script>
+</body></html>
